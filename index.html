@@ -1,0 +1,707 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dijeau Adaptations — Gestion des passages DREAL</title>
+<style>
+  :root {
+    --blue: #0057A4;
+    --blue-dark: #003d75;
+    --blue-darker: #002c56;
+    --blue-light: #e8f1f9;
+    --blue-mid: #3d7fc4;
+    --white: #ffffff;
+    --gray-bg: #f4f6f9;
+    --gray-border: #dde3ea;
+    --text: #1c2733;
+    --text-soft: #5b6b7c;
+    --green: #1e8e4e;
+    --green-bg: #e3f4ea;
+    --red: #c0392b;
+    --red-bg: #fdecea;
+    --orange: #d97a16;
+    --orange-bg: #fdf1e3;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0, 40, 80, .10), 0 4px 14px rgba(0, 40, 80, .06);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", "Helvetica Neue", Arial, sans-serif;
+    background: var(--gray-bg);
+    color: var(--text);
+    min-height: 100vh;
+  }
+  header.topbar {
+    background: var(--blue);
+    color: var(--white);
+    padding: 0 24px;
+    height: 60px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    box-shadow: 0 2px 8px rgba(0, 40, 80, .25);
+  }
+  header.topbar .brand {
+    font-size: 18px;
+    font-weight: 700;
+    letter-spacing: .5px;
+    white-space: nowrap;
+  }
+  header.topbar .brand span { font-weight: 400; opacity: .85; font-size: 14px; }
+  nav.tabs { display: flex; gap: 4px; margin-left: 12px; }
+  nav.tabs a {
+    color: rgba(255,255,255,.85);
+    text-decoration: none;
+    padding: 8px 14px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+  }
+  nav.tabs a.active { background: rgba(255,255,255,.18); color: #fff; }
+  nav.tabs a:hover { background: rgba(255,255,255,.12); }
+  header.topbar .spacer { flex: 1; }
+  header.topbar button.ghost {
+    background: rgba(255,255,255,.14);
+    border: 1px solid rgba(255,255,255,.35);
+    color: #fff;
+    padding: 7px 12px;
+    border-radius: 8px;
+    font-size: 13px;
+    cursor: pointer;
+    font-weight: 600;
+  }
+  header.topbar button.ghost:hover { background: rgba(255,255,255,.25); }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 20px 60px; }
+  h1.page-title { font-size: 22px; color: var(--blue-darker); margin-bottom: 4px; }
+  p.page-sub { color: var(--text-soft); font-size: 14px; margin-bottom: 20px; }
+  .btn {
+    background: var(--blue);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 8px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  .btn:hover { background: var(--blue-dark); }
+  .btn.secondary { background: #fff; color: var(--blue); border: 1px solid var(--blue); }
+  .btn.secondary:hover { background: var(--blue-light); }
+  .btn.danger { background: var(--red); }
+  .btn.small { padding: 6px 12px; font-size: 13px; }
+  .btn-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-bottom: 20px; }
+  .card {
+    background: var(--white);
+    border: 1px solid var(--gray-border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  table.vehicles { width: 100%; border-collapse: collapse; overflow: hidden; border-radius: var(--radius); }
+  table.vehicles th {
+    background: var(--blue);
+    color: #fff;
+    text-align: left;
+    padding: 12px 14px;
+    font-size: 13px;
+    font-weight: 600;
+    white-space: nowrap;
+  }
+  table.vehicles td { padding: 12px 14px; border-top: 1px solid var(--gray-border); font-size: 14px; vertical-align: middle; }
+  table.vehicles tr:hover td { background: #f7fafd; }
+  table.vehicles tr.passe td { opacity: .55; }
+  .badge {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge.prio-1 { background: var(--blue-darker); color: #fff; }
+  .badge.prio-2 { background: var(--blue-dark); color: #fff; }
+  .badge.prio-3 { background: var(--blue); color: #fff; }
+  .badge.prio-4 { background: var(--blue-mid); color: #fff; }
+  .badge.prio-5 { background: #b9d2ea; color: var(--blue-darker); }
+  .badge.usage-public { background: var(--blue-light); color: var(--blue-dark); }
+  .badge.usage-non-public { background: #eef0f3; color: var(--text-soft); }
+  .badge.usage-prive { background: #f3e9f7; color: #6a3d9a; }
+  .badge.statut-a-preparer { background: #eceff3; color: var(--text-soft); }
+  .badge.statut-en-cours { background: var(--blue-light); color: var(--blue-dark); }
+  .badge.statut-pret { background: var(--green-bg); color: var(--green); }
+  .badge.statut-passe { background: #e2e2e2; color: #444; text-decoration: line-through; }
+  .progress { display: flex; align-items: center; gap: 8px; min-width: 130px; }
+  .progress .bar { flex: 1; height: 8px; background: #e4e9f0; border-radius: 6px; overflow: hidden; }
+  .progress .bar > div { height: 100%; background: var(--blue); border-radius: 6px; transition: width .25s; }
+  .progress .bar > div.full { background: var(--green); }
+  .progress .txt { font-size: 12px; color: var(--text-soft); white-space: nowrap; }
+  .empty {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-soft);
+  }
+  .empty .big { font-size: 40px; margin-bottom: 10px; }
+  /* Fiche véhicule */
+  .fiche-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; margin-bottom: 18px; }
+  .fiche-head h1 { font-size: 22px; color: var(--blue-darker); }
+  .fiche-head .meta { color: var(--text-soft); font-size: 14px; margin-top: 4px; }
+  .info-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 14px;
+    padding: 18px;
+    margin-bottom: 18px;
+  }
+  .info-grid .field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-soft); text-transform: uppercase; letter-spacing: .4px; margin-bottom: 4px; }
+  .info-grid .field .val { font-size: 15px; font-weight: 600; }
+  .check-group { margin-bottom: 16px; overflow: hidden; }
+  .check-group h3 {
+    background: var(--blue-light);
+    color: var(--blue-dark);
+    font-size: 14px;
+    padding: 10px 16px;
+    border-left: 4px solid var(--blue);
+  }
+  .check-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    padding: 13px 16px;
+    border-top: 1px solid var(--gray-border);
+    flex-wrap: wrap;
+  }
+  .check-item:hover { background: #f7fafd; }
+  .check-item input[type="checkbox"] {
+    width: 22px; height: 22px;
+    accent-color: var(--blue);
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .check-item .label { flex: 1; font-size: 14.5px; min-width: 220px; }
+  .check-item.done .label { color: var(--text-soft); }
+  .conf-toggle { display: flex; gap: 6px; }
+  .conf-toggle button {
+    border: 1px solid var(--gray-border);
+    background: #fff;
+    padding: 5px 12px;
+    border-radius: 16px;
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    color: var(--text-soft);
+  }
+  .conf-toggle button.conforme.active { background: var(--green-bg); border-color: var(--green); color: var(--green); }
+  .conf-toggle button.nonconforme.active { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .progress-hero {
+    display: flex; align-items: center; gap: 14px;
+    padding: 16px 18px; margin-bottom: 18px;
+  }
+  .progress-hero .bar { flex: 1; height: 14px; background: #e4e9f0; border-radius: 8px; overflow: hidden; }
+  .progress-hero .bar > div { height: 100%; background: var(--blue); transition: width .25s; }
+  .progress-hero .bar > div.full { background: var(--green); }
+  .progress-hero .txt { font-weight: 700; color: var(--blue-darker); white-space: nowrap; }
+  /* Modal */
+  .modal-backdrop {
+    position: fixed; inset: 0;
+    background: rgba(0, 30, 60, .45);
+    display: flex; align-items: center; justify-content: center;
+    z-index: 100; padding: 20px;
+  }
+  .modal {
+    background: #fff;
+    border-radius: 12px;
+    width: 100%;
+    max-width: 520px;
+    max-height: 90vh;
+    overflow-y: auto;
+    box-shadow: 0 10px 40px rgba(0,20,50,.35);
+    padding: 24px;
+  }
+  .modal h2 { color: var(--blue-darker); font-size: 19px; margin-bottom: 18px; }
+  .form-row { margin-bottom: 14px; }
+  .form-row label { display: block; font-size: 13px; font-weight: 700; color: var(--text-soft); margin-bottom: 5px; }
+  .form-row input, .form-row select, .form-row textarea {
+    width: 100%;
+    padding: 9px 12px;
+    border: 1px solid var(--gray-border);
+    border-radius: 8px;
+    font-size: 14px;
+    font-family: inherit;
+    background: #fff;
+    color: var(--text);
+  }
+  .form-row input:focus, .form-row select:focus, .form-row textarea:focus {
+    outline: 2px solid var(--blue-mid);
+    border-color: var(--blue);
+  }
+  .form-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  .modal .actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
+  /* Planning */
+  .date-section { margin-bottom: 22px; }
+  .date-section h2 {
+    font-size: 16px;
+    color: var(--blue-darker);
+    padding: 10px 16px;
+    background: var(--blue);
+    color: #fff;
+    border-radius: 8px 8px 0 0;
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .date-section h2 .count { font-size: 13px; font-weight: 600; opacity: .9; }
+  .date-section .body { border: 1px solid var(--gray-border); border-top: none; border-radius: 0 0 8px 8px; background: #fff; }
+  .plan-veh {
+    display: flex; align-items: center; gap: 12px;
+    padding: 12px 16px; border-top: 1px solid var(--gray-border);
+    text-decoration: none; color: var(--text);
+  }
+  .plan-veh:first-child { border-top: none; }
+  .plan-veh:hover { background: #f7fafd; }
+  .plan-veh .v-model { font-weight: 700; }
+  .plan-veh .v-sub { font-size: 13px; color: var(--text-soft); }
+  .plan-veh .right { margin-left: auto; display: flex; gap: 8px; align-items: center; }
+  .filters { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 18px; align-items: center; }
+  .filters select, .filters input {
+    padding: 8px 12px;
+    border: 1px solid var(--gray-border);
+    border-radius: 8px;
+    font-size: 14px;
+    background: #fff;
+  }
+  .sig-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; padding: 0 18px 18px; }
+  .sig-row .field label { display: block; font-size: 12px; font-weight: 700; color: var(--text-soft); text-transform: uppercase; margin-bottom: 4px; }
+  .sig-row .field input { width: 100%; padding: 9px 12px; border: 1px solid var(--gray-border); border-radius: 8px; font-size: 14px; }
+  .note-banner {
+    background: var(--orange-bg);
+    border: 1px solid #f0c896;
+    color: #8a5410;
+    border-radius: 8px;
+    padding: 10px 14px;
+    font-size: 13.5px;
+    margin-bottom: 18px;
+  }
+  @media (max-width: 720px) {
+    nav.tabs a { padding: 8px 8px; font-size: 13px; }
+    header.topbar { flex-wrap: wrap; height: auto; padding: 10px 14px; gap: 8px; }
+    .form-grid, .sig-row { grid-template-columns: 1fr; }
+    table.vehicles th:nth-child(4), table.vehicles td:nth-child(4) { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">DIJEAU ADAPTATIONS <span>— Gestion DREAL</span></div>
+  <nav class="tabs">
+    <a href="#/" data-nav="vehicules">Véhicules</a>
+    <a href="#/planning" data-nav="planning">Planning DREAL</a>
+  </nav>
+  <div class="spacer"></div>
+  <button class="ghost" onclick="exportData()">Exporter</button>
+  <button class="ghost" onclick="document.getElementById('importFile').click()">Importer</button>
+  <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importData(event)">
+</header>
+
+<main id="app"></main>
+
+<div id="modalRoot"></div>
+
+<script>
+"use strict";
+
+const LS_KEY = "dijeau_dreal_v1";
+
+const CHECKLIST = [
+  { id: "place_pmr",        group: "Place PMR",            usage: "public",            label: "Marchepied + barre / poignée + siège valide" },
+  { id: "bande_jaune",      group: "Place PMR",            usage: "public",            label: "Bande jaune présente sur le marchepied" },
+  { id: "signal_porte",     group: "Place PMR",            usage: "public",            label: "Signal sonore et visuel à l'ouverture de la porte / à la sortie du marchepied électrique" },
+  { id: "marches_jaunes",   group: "Signalisation",        usage: "public",            label: "Marches signalées en jaune" },
+  { id: "rampe_signal",     group: "Rampe",                usage: "always",            label: "Signalisation en jaune sur les extrémités de la rampe" },
+  { id: "rampe_pente",      group: "Rampe",                usage: "always",            label: "Pente de la rampe ≤ 25 % (14,04° au maximum)" },
+  { id: "plateforme_urg",   group: "Plateforme élévatrice",usage: "always",           label: "Bouton d'arrêt d'urgence fonctionnel (interrompt la plateforme)" },
+  { id: "ouverture_secours",group: "Sécurité",           usage: "public-nonpublic",  label: "Ouverture de secours" },
+  { id: "sangles",          group: "Sangles",               usage: "always",            label: "Sangles / cartons de sangles intégrés au plancher : nombre = nombre de fauteuils roulants (= nombre de ceintures installées)" },
+  { id: "rails_secours",    group: "Sécurité",             usage: "public",            label: "Rails de secours (obligatoires si plateforme élévatrice et plus de 2 fauteuils roulants)" },
+  { id: "dim_hauteur",     group: "Dimensions",           usage: "always",            label: "Hauteur du passant de la ceinture de buste > 1,10 m" },
+  { id: "dim_largeur",      group: "Dimensions",          usage: "always",            label: "Largeur de l'emplacement du fauteuil roulant ≥ 70 cm" },
+  { id: "dim_longueur",     group: "Dimensions",           usage: "always",            label: "Longueur de l'emplacement du fauteuil roulant ≥ 1,20 m" },
+  { id: "plan_affichage",   group: "Signalétique",         usage: "public-nonpublic",  label: "Plan d'affichage" },
+  { id: "plaque",           group: "Identification",       usage: "always",            label: "Plaque constructeur DIJEAU collée sur le montant de la porte passager" }
+];
+
+const USAGE_LABELS = { "public": "Public", "non-public": "Non public", "prive": "Privé" };
+const PRIO_LABELS = { 1: "P1 — En premier", 2: "P2 — Haute", 3: "P3 — Moyenne", 4: "P4 — Basse", 5: "P5 — Plus tard" };
+
+function itemsForUsage(usage) {
+  if (usage === "public") return CHECKLIST;
+  if (usage === "non-public") return CHECKLIST.filter(i => i.usage === "always" || i.usage === "public-nonpublic");
+  return CHECKLIST.filter(i => i.usage === "always");
+}
+
+/* ---------- State ---------- */
+function loadState() {
+  try {
+    const s = JSON.parse(localStorage.getItem(LS_KEY));
+    if (s && Array.isArray(s.vehicles)) return s;
+  } catch (e) {}
+  return { vehicles: [] };
+}
+let state = loadState();
+function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+
+function uid() { return "v" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+function getVehicle(id) { return state.vehicles.find(v => v.id === id); }
+
+function progressOf(v) {
+  const items = itemsForUsage(v.usage);
+  const done = items.filter(i => v.checklist[i.id] && v.checklist[i.id].controle).length;
+  return { done, total: items.length, pct: items.length ? Math.round(done / items.length * 100) : 0 };
+}
+
+function statutOf(v) {
+  if (v.passeDREAL) return { key: "passe", label: "Passé DREAL" };
+  const p = progressOf(v);
+  if (p.total > 0 && p.done === p.total) return { key: "pret", label: "Prêt DREAL" };
+  if (p.done > 0) return { key: "en-cours", label: "En cours" };
+  return { key: "a-preparer", label: "À préparer" };
+}
+
+function sortVehicles(list) {
+  return [...list].sort((a, b) => {
+    if (a.passeDREAL !== b.passeDREAL) return a.passeDREAL ? 1 : -1;
+    if (a.priorite !== b.priorite) return a.priorite - b.priorite;
+    const da = a.dateDREAL || "9999-12-31", db = b.dateDREAL || "9999-12-31";
+    if (da !== db) return da < db ? -1 : 1;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+}
+
+function esc(s) {
+  return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+function fmtDate(d) {
+  if (!d) return "—";
+  const p = d.split("-");
+  if (p.length !== 3) return d;
+  return p[2] + "/" + p[1] + "/" + p[0];
+}
+function todayStr() { const n = new Date(); return n.getFullYear() + "-" + String(n.getMonth()+1).padStart(2,"0") + "-" + String(n.getDate()).padStart(2,"0"); }
+
+/* ---------- Routing ---------- */
+const app = document.getElementById("app");
+window.addEventListener("hashchange", render);
+
+function render() {
+  const hash = location.hash || "#/";
+  document.querySelectorAll("nav.tabs a").forEach(a => {
+    a.classList.toggle("active", a.getAttribute("href") === (hash.startsWith("#/planning") ? "#/planning" : "#/"));
+  });
+  if (hash.startsWith("#/vehicule/")) {
+    const id = hash.split("/")[2];
+    renderFiche(id);
+  } else if (hash.startsWith("#/planning")) {
+    renderPlanning();
+  } else {
+    renderListe();
+  }
+  window.scrollTo(0, 0);
+}
+
+/* ---------- Vue liste ---------- */
+let filtreStatut = "tous", filtreUsage = "tous", filtreTexte = "";
+
+function renderListe() {
+  let list = sortVehicles(state.vehicles);
+  if (filtreStatut !== "tous") list = list.filter(v => statutOf(v).key === filtreStatut);
+  if (filtreUsage !== "tous") list = list.filter(v => v.usage === filtreUsage);
+  if (filtreTexte.trim()) {
+    const t = filtreTexte.trim().toLowerCase();
+    list = list.filter(v => (v.modele + " " + v.vin + " " + v.numOR).toLowerCase().includes(t));
+  }
+  const actifs = state.vehicles.filter(v => !v.passeDREAL).length;
+
+  let rows = list.map(v => {
+    const p = progressOf(v), s = statutOf(v);
+    return `<tr class="${s.key === "passe" ? "passe" : ""}">
+      <td><span class="badge prio-${v.priorite}">P${v.priorite}</span></td>
+      <td><strong>${esc(v.modele)}</strong><br><span style="color:var(--text-soft);font-size:12.5px">VIN ${esc(v.vin)} · OR ${esc(v.numOR)}</span></td>
+      <td><span class="badge usage-${v.usage}">${USAGE_LABELS[v.usage]}</span></td>
+      <td>${fmtDate(v.dateDREAL)}</td>
+      <td><div class="progress"><div class="bar"><div class="${p.pct === 100 ? "full" : ""}" style="width:${p.pct}%"></div></div><span class="txt">${p.done}/${p.total}</span></div></td>
+      <td><span class="badge statut-${s.key}">${s.label}</span></td>
+      <td><a class="btn small secondary" href="#/vehicule/${v.id}">Fiche DREAL</a></td>
+    </tr>`;
+  }).join("");
+
+  app.innerHTML = `
+    <h1 class="page-title">Véhicules modifiés</h1>
+    <p class="page-sub">${actifs} véhicule(s) en préparation · ${state.vehicles.length - actifs} passé(s) DREAL</p>
+    <div class="btn-row">
+      <button class="btn" onclick="openModal()">+ Ajouter un véhicule</button>
+    </div>
+    <div class="filters">
+      <input type="search" placeholder="Rechercher (modèle, VIN, OR…)" value="${esc(filtreTexte)}" oninput="filtreTexte=this.value;renderListe()">
+      <select onchange="filtreStatut=this.value;renderListe()">
+        <option value="tous" ${filtreStatut==="tous"?"selected":""}>Tous les statuts</option>
+        <option value="a-preparer" ${filtreStatut==="a-preparer"?"selected":""}>À préparer</option>
+        <option value="en-cours" ${filtreStatut==="en-cours"?"selected":""}>En cours</option>
+        <option value="pret" ${filtreStatut==="pret"?"selected":""}>Prêt DREAL</option>
+        <option value="passe" ${filtreStatut==="passe"?"selected":""}>Passé DREAL</option>
+      </select>
+      <select onchange="filtreUsage=this.value;renderListe()">
+        <option value="tous" ${filtreUsage==="tous"?"selected":""}>Tous les usages</option>
+        <option value="public" ${filtreUsage==="public"?"selected":""}>Public</option>
+        <option value="non-public" ${filtreUsage==="non-public"?"selected":""}>Non public</option>
+        <option value="prive" ${filtreUsage==="prive"?"selected":""}>Privé</option>
+      </select>
+    </div>
+    ${list.length === 0 ? `<div class="card empty"><div class="big">🚐</div><p>Aucun véhicule ne correspond.</p><br><button class="btn" onclick="openModal()">Ajouter un véhicule</button></div>` : `
+    <div class="card" style="overflow-x:auto">
+      <table class="vehicles">
+        <thead><tr><th>Priorité</th><th>Véhicule</th><th>Usage</th><th>Date DREAL</th><th>Avancement</th><th>Statut</th><th></th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table>
+    </div>`}
+  `;
+}
+
+/* ---------- Vue planning ---------- */
+function renderPlanning() {
+  const actifs = sortVehicles(state.vehicles.filter(v => !v.passeDREAL));
+  const byDate = {};
+  actifs.forEach(v => {
+    const k = v.dateDREAL || "";
+    (byDate[k] = byDate[k] || []).push(v);
+  });
+  const dates = Object.keys(byDate).filter(d => d).sort();
+  const sansDate = byDate[""] || [];
+
+  const section = (title, count, vehs) => `
+    <div class="date-section">
+      <h2><span>${title}</span><span class="count">${count} véhicule(s)</span></h2>
+      <div class="body">
+        ${vehs.map(v => {
+          const p = progressOf(v);
+          return `<a class="plan-veh" href="#/vehicule/${v.id}">
+            <span class="badge prio-${v.priorite}">P${v.priorite}</span>
+            <span><span class="v-model">${esc(v.modele)}</span><br><span class="v-sub">VIN ${esc(v.vin)} · ${USAGE_LABELS[v.usage]} · avancement ${p.done}/${p.total}</span></span>
+            <span class="right"><span class="badge statut-${statutOf(v).key}">${statutOf(v).label}</span></span>
+          </a>`;
+        }).join("")}
+      </div>
+    </div>`;
+
+  app.innerHTML = `
+    <h1 class="page-title">Planning des passages DREAL</h1>
+    <p class="page-sub">Les véhicules sont ordonnés par date de passage, puis par priorité (P1 en premier).</p>
+    ${actifs.length === 0 ? `<div class="card empty"><div class="big">📅</div><p>Aucun véhicule en attente de passage DREAL.</p><br><a class="btn" href="#/">Voir les véhicules</a></div>` :
+      dates.map(d => section(fmtDate(d), byDate[d].length, byDate[d])).join("") +
+      (sansDate.length ? section("Sans date prévue", sansDate.length, sansDate) : "")}
+  `;
+}
+
+/* ---------- Fiche véhicule ---------- */
+function renderFiche(id) {
+  const v = getVehicle(id);
+  if (!v) { app.innerHTML = `<div class="card empty"><p>Véhicule introuvable.</p><br><a class="btn" href="#/">Retour</a></div>`; return; }
+  const items = itemsForUsage(v.usage);
+  const p = progressOf(v), s = statutOf(v);
+
+  const groups = [];
+  items.forEach(i => {
+    if (!groups.includes(i.group)) groups.push(i.group);
+  });
+
+  const groupHtml = groups.map(g => {
+    const rows = items.filter(i => i.group === g).map(i => {
+      const c = v.checklist[i.id] || { controle: false, conformite: null };
+      return `<div class="check-item ${c.controle ? "done" : ""}">
+        <input type="checkbox" ${c.controle ? "checked" : ""} onchange="toggleControle('${v.id}','${i.id}',this.checked)">
+        <span class="label">${esc(i.label)}</span>
+        <span class="conf-toggle">
+          <button class="conforme ${c.conformite === "conforme" ? "active" : ""}" onclick="setConformite('${v.id}','${i.id}','conforme')">Conforme</button>
+          <button class="nonconforme ${c.conformite === "non-conforme" ? "active" : ""}" onclick="setConformite('${v.id}','${i.id}','non-conforme')">Non conforme</button>
+        </span>
+      </div>`;
+    }).join("");
+    return `<div class="card check-group"><h3>${esc(g)}</h3>${rows}</div>`;
+  }).join("");
+
+  app.innerHTML = `
+    <div class="btn-row" style="margin-bottom:14px"><a class="btn secondary small" href="#/">← Retour à la liste</a></div>
+    <div class="fiche-head">
+      <div>
+        <h1>${esc(v.modele)}</h1>
+        <div class="meta">VIN ${esc(v.vin)} · N° OR ${esc(v.numOR)} · Usage : <span class="badge usage-${v.usage}">${USAGE_LABELS[v.usage]}</span> · <span class="badge prio-${v.priorite}">${PRIO_LABELS[v.priorite]}</span></div>
+      </div>
+      <div class="btn-row" style="margin:0">
+        <button class="btn secondary small" onclick="openModal('${v.id}')">Modifier</button>
+        ${v.passeDREAL
+          ? `<button class="btn secondary small" onclick="togglePasse('${v.id}')">Réouvrir</button>`
+          : `<button class="btn small" onclick="togglePasse('${v.id}')">Marquer passé DREAL</button>`}
+        <button class="btn danger small" onclick="supprimerVehicule('${v.id}')">Supprimer</button>
+      </div>
+    </div>
+    ${v.passeDREAL ? `<div class="note-banner">Ce véhicule a été marqué comme passé à la DREAL le ${esc(fmtDate(v.datePassage || ""))}.</div>` : ""}
+    <div class="card info-grid">
+      <div class="field"><label>Date de passage DREAL prévue</label><div class="val">${fmtDate(v.dateDREAL)}</div></div>
+      <div class="field"><label>Nombre de fauteuils roulants</label><div class="val">${v.nbFauteuils || "—"}</div></div>
+      <div class="field"><label>Statut</label><div class="val"><span class="badge statut-${s.key}">${s.label}</span></div></div>
+      <div class="field"><label>Priorité</label><div class="val">${PRIO_LABELS[v.priorite]}</div></div>
+    </div>
+    <div class="card progress-hero">
+      <span class="txt">Contrôle : ${p.done} / ${p.total} (${p.pct} %)</span>
+      <div class="bar"><div class="${p.pct === 100 ? "full" : ""}" style="width:${p.pct}%"></div></div>
+    </div>
+    <h1 class="page-title" style="font-size:18px;margin-bottom:12px">Fiche de contrôle réglementaire (DREAL)</h1>
+    <p class="page-sub">Le mécanicien coche chaque composant une fois installé et contrôlé, puis indique conforme / non conforme. Les points affichés dépendent de l'usage du véhicule.</p>
+    ${groupHtml}
+    <div class="card">
+      <div class="sig-row" style="padding-top:18px">
+        <div class="field"><label>Nom & prénom opérateur / contrôleur</label><input type="text" value="${esc(v.operateur || "")}" onchange="setMeta('${v.id}','operateur',this.value)" placeholder="Nom du mécanicien"></div>
+        <div class="field"><label>Date du contrôle</label><input type="date" value="${esc(v.dateControle || "")}" onchange="setMeta('${v.id}','dateControle',this.value)"></div>
+      </div>
+      <div class="sig-row" style="padding-top:0;padding-bottom:18px">
+        <div class="field"><label>Signature (saisie du nom)</label><input type="text" value="${esc(v.signature || "")}" onchange="setMeta('${v.id}','signature',this.value)" placeholder="L'opérateur s'engage à avoir contrôlé et testé tous les composants installés"></div>
+        <div class="field"><label>Notes</label><input type="text" value="${esc(v.notes || "")}" onchange="setMeta('${v.id}','notes',this.value)" placeholder="Remarques éventuelles"></div>
+      </div>
+    </div>
+  `;
+}
+
+/* ---------- Actions checklist ---------- */
+function toggleControle(vid, itemId, val) {
+  const v = getVehicle(vid); if (!v) return;
+  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null };
+  v.checklist[itemId].controle = val;
+  if (!val) v.checklist[itemId].conformite = null;
+  save(); render();
+}
+function setConformite(vid, itemId, val) {
+  const v = getVehicle(vid); if (!v) return;
+  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null };
+  v.checklist[itemId].conformite = (v.checklist[itemId].conformite === val) ? null : val;
+  if (v.checklist[itemId].conformite) v.checklist[itemId].controle = true;
+  save(); render();
+}
+function setMeta(vid, key, val) {
+  const v = getVehicle(vid); if (!v) return;
+  v[key] = val; save();
+}
+function togglePasse(vid) {
+  const v = getVehicle(vid); if (!v) return;
+  v.passeDREAL = !v.passeDREAL;
+  if (v.passeDREAL) v.datePassage = todayStr();
+  save(); render();
+}
+function supprimerVehicule(vid) {
+  if (!confirm("Supprimer définitivement ce véhicule et sa fiche de contrôle ?")) return;
+  state.vehicles = state.vehicles.filter(v => v.id !== vid);
+  save();
+  location.hash = "#/";
+}
+
+/* ---------- Modal véhicule ---------- */
+function openModal(id) {
+  const v = id ? getVehicle(id) : null;
+  const root = document.getElementById("modalRoot");
+  root.innerHTML = `
+  <div class="modal-backdrop" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <h2>${v ? "Modifier le véhicule" : "Ajouter un véhicule"}</h2>
+      <div class="form-grid">
+        <div class="form-row"><label>Modèle *</label><input id="f-modele" value="${esc(v ? v.modele : "")}" placeholder="Ex : Renault Master L3H2"></div>
+        <div class="form-row"><label>N° OR</label><input id="f-numOR" value="${esc(v ? v.numOR : "")}" placeholder="Ex : OR-2026-014"></div>
+      </div>
+      <div class="form-row"><label>VIN *</label><input id="f-vin" value="${esc(v ? v.vin : "")}" placeholder="Numéro d'identification (17 caractères)"></div>
+      <div class="form-grid">
+        <div class="form-row"><label>Usage</label>
+          <select id="f-usage">
+            <option value="public" ${v && v.usage === "public" ? "selected" : ""}>Public</option>
+            <option value="non-public" ${v && v.usage === "non-public" ? "selected" : ""}>Non public</option>
+            <option value="prive" ${v && v.usage === "prive" ? "selected" : ""}>Privé</option>
+          </select>
+        </div>
+        <div class="form-row"><label>Priorité DREAL</label>
+          <select id="f-prio">
+            ${[1,2,3,4,5].map(n => `<option value="${n}" ${v && v.priorite === n ? "selected" : (!v && n === 3 ? "selected" : "")}>${PRIO_LABELS[n]}</option>`).join("")}
+          </select>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="form-row"><label>Date de passage DREAL prévue</label><input type="date" id="f-date" value="${esc(v ? v.dateDREAL : "")}"></div>
+        <div class="form-row"><label>Nombre de fauteuils roulants</label><input type="number" min="0" max="9" id="f-nbfr" value="${esc(v && v.nbFauteuils != null ? v.nbFauteuils : "")}"></div>
+      </div>
+      <div class="actions">
+        <button class="btn secondary" onclick="closeModal()">Annuler</button>
+        <button class="btn" onclick="saveVehicule('${v ? v.id : ""}')">${v ? "Enregistrer" : "Ajouter"}</button>
+      </div>
+    </div>
+  </div>`;
+  setTimeout(() => document.getElementById("f-modele").focus(), 50);
+}
+function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
+function saveVehicule(id) {
+  const modele = document.getElementById("f-modele").value.trim();
+  const vin = document.getElementById("f-vin").value.trim();
+  if (!modele || !vin) { alert("Le modèle et le VIN sont obligatoires."); return; }
+  const data = {
+    modele,
+    vin,
+    numOR: document.getElementById("f-numOR").value.trim(),
+    usage: document.getElementById("f-usage").value,
+    priorite: parseInt(document.getElementById("f-prio").value, 10),
+    dateDREAL: document.getElementById("f-date").value,
+    nbFauteuils: document.getElementById("f-nbfr").value === "" ? null : parseInt(document.getElementById("f-nbfr").value, 10)
+  };
+  if (id) {
+    const v = getVehicle(id);
+    Object.assign(v, data);
+  } else {
+    state.vehicles.push({
+      id: uid(),
+      ...data,
+      checklist: {},
+      passeDREAL: false,
+      datePassage: null,
+      operateur: "", dateControle: todayStr(), signature: "", notes: "",
+      createdAt: Date.now()
+    });
+  }
+  save(); closeModal(); render();
+}
+
+/* ---------- Export / Import ---------- */
+function exportData() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "dijeau-dreal-backup-" + todayStr() + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+}
+function importData(ev) {
+  const file = ev.target.files[0];
+  if (!file) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const s = JSON.parse(r.result);
+      if (!s || !Array.isArray(s.vehicles)) throw new Error("format invalide");
+      if (!confirm("Remplacer toutes les données actuelles par celles du fichier importé ?")) return;
+      state = s; save(); render();
+    } catch (e) { alert("Fichier JSON invalide."); }
+  };
+  r.readAsText(file);
+  ev.target.value = "";
+}
+
+render();
+</script>
+</body>
+</html>
