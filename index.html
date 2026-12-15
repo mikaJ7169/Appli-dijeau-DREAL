@@ -152,6 +152,8 @@
   .inst-item.done .lbl { color: var(--text-soft); text-decoration: line-through; }
   .inst-item .cat { font-size: 11.5px; color: var(--text-soft); }
   .inst-item .rm { margin-left: auto; cursor: pointer; color: var(--red); border: none; background: none; font-size: 15px; }
+  .inst-item .qty { display: inline-flex; align-items: center; gap: 4px; font-size: 12.5px; color: var(--text-soft); white-space: nowrap; }
+  .inst-item .qty input { width: 56px; padding: 4px 6px; border: 1px solid var(--gray-border); border-radius: 6px; font-size: 13.5px; text-align: center; }
   @media (max-width: 900px) { .install-grid { grid-template-columns: 1fr; } }
   .badge.statut-en-cours { background: var(--blue-light); color: var(--blue-dark); }
   .badge.statut-pret { background: var(--green-bg); color: var(--green); }
@@ -776,6 +778,7 @@ function renderInstallations() {
       return `<div class="inst-item ${x.installe ? "done" : ""}">
         <input type="checkbox" ${x.installe ? "checked" : ""} onchange="toggleInstall('${v.id}','${p.id}',this.checked)">
         <span class="lbl">${esc(p.nom)} <span class="cat">· ${esc(p.categorie)}</span></span>
+        <span class="qty">Qté <input type="number" min="1" max="99" value="${x.quantite || 1}" onchange="setQuantite('${v.id}','${p.id}',this.value)"></span>
         <button class="rm" title="Retirer ce véhicule" onclick="removeInstall('${v.id}','${p.id}')">✕</button>
       </div>`;
     }).join("");
@@ -846,7 +849,7 @@ function assignPart(vid, pid) {
   const v = getVehicle(vid); if (!v || !pid) return;
   v.installations = v.installations || [];
   if (!v.installations.find(x => x.partId === pid)) {
-    v.installations.push({ partId: pid, installe: false });
+    v.installations.push({ partId: pid, installe: false, quantite: 1 });
     v.lastActivity = Date.now();
     save();
   }
@@ -857,6 +860,12 @@ function toggleInstall(vid, pid, val) {
   const v = getVehicle(vid); if (!v) return;
   const x = (v.installations || []).find(i => i.partId === pid);
   if (x) { x.installe = val; v.lastActivity = Date.now(); save(); renderInstallations(); }
+}
+function setQuantite(vid, pid, val) {
+  const v = getVehicle(vid); if (!v) return;
+  const x = (v.installations || []).find(i => i.partId === pid);
+  const q = parseInt(val, 10);
+  if (x) { x.quantite = (isNaN(q) || q < 1) ? 1 : Math.min(q, 99); save(); }
 }
 function removeInstall(vid, pid) {
   const v = getVehicle(vid); if (!v) return;
