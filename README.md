@@ -2,10 +2,11 @@
 
 Application interne pour organiser les passages à la DREAL des véhicules modifiés :
 
-- **Véhicules** : liste des véhicules avec modèle, VIN, N° OR, usage (Public / Non public / Privé)
-- **Priorités** : chaque véhicule a une priorité P1 (passe en premier) à P5 (plus tard)
+- **Véhicules** : liste des véhicules avec modèle, **n° de châssis (5 chiffres)**, N° OR, usage (Public / Non public / Privé). Aucun champ n'est obligatoire à la création (modèle ou châssis suffit), et **les infos d'un véhicule ne sont plus modifiables une fois créées**
+- **Priorités** : calculées automatiquement par le logiciel — P1 = date DREAL la plus proche, jusqu'à P5
 - **Dates** : une date de passage DREAL prévue est assignée à chaque véhicule, avec une vue **Planning DREAL** par date
-- **Fiche de contrôle DREAL** : les mécaniciens cochent chaque composant installé/contrôlé (fiche réglementaire Dijeau) et indiquent **Conforme / Non conforme**. Les points affichés s'adaptent à l'usage du véhicule
+- **Fiche de contrôle DREAL** : les mécaniciens cochent chaque composant installé/contrôlé (fiche réglementaire Dijeau) et indiquent **Conforme / Non conforme**. Les points affichés s'adaptent à l'usage du véhicule. Cocher une case fait remonter le véhicule en haut de la liste (sans faire défiler la page)
+- **Défauts** : les points **non conformes** apparaissent en rouge, avec un récapitulatif « défauts à résoudre » en haut de la fiche et un **champ de note pour chaque défaut observé** ; les véhicules concernés sont surlignés en rouge dans la liste et le planning
 - **Avancement** : barre de progression par véhicule ; le statut (À préparer / En cours / Prêt DREAL / Passé DREAL) est calculé automatiquement
 - **Sauvegarde** : automatique et locale (dans le navigateur), avec **Export / Import JSON** pour sauvegarder ou transférer les données
 

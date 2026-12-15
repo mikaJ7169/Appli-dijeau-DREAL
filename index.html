@@ -197,6 +197,17 @@
   }
   .conf-toggle button.conforme.active { background: var(--green-bg); border-color: var(--green); color: var(--green); }
   .conf-toggle button.nonconforme.active { background: var(--red-bg); border-color: var(--red); color: var(--red); }
+  .badge.defauts { background: var(--red-bg); color: var(--red); }
+  tr.alarme td { background: #fdf4f3; }
+  .check-item.nc { background: #fdf4f3; border-left: 4px solid var(--red); }
+  .defect-note { width: 100%; margin-top: 6px; }
+  .defect-note input { width: 100%; padding: 8px 12px; border: 1px solid #e5b8b3; border-radius: 8px; font-size: 13.5px; background: #fff; font-family: inherit; }
+  .defect-note input:focus { outline: 2px solid var(--red); border-color: var(--red); }
+  .defects-card { border-left: 4px solid var(--red); padding: 14px 18px; margin-bottom: 18px; }
+  .defects-card h3 { color: var(--red); font-size: 15px; margin-bottom: 8px; }
+  .defects-card ul { margin-left: 18px; font-size: 14px; }
+  .defects-card li { margin-bottom: 6px; }
+  .defects-card .dnote { color: var(--text-soft); font-size: 13px; margin-top: 2px; }
   .progress-hero {
     display: flex; align-items: center; gap: 14px;
     padding: 16px 18px; margin-bottom: 18px;
@@ -334,7 +345,7 @@ const CHECKLIST = [
 ];
 
 const USAGE_LABELS = { "public": "Public", "non-public": "Non public", "prive": "Privé" };
-const PRIO_LABELS = { 1: "P1 — En premier", 2: "P2 — Haute", 3: "P3 — Moyenne", 4: "P4 — Basse", 5: "P5 — Plus tard" };
+const PRIO_LABELS = { 1: "P1 — Date DREAL la plus proche", 2: "P2", 3: "P3", 4: "P4", 5: "P5 — Sans date ou la plus éloignée" };
 
 function itemsForUsage(usage) {
   if (usage === "public") return CHECKLIST;
@@ -371,10 +382,28 @@ function statutOf(v) {
   return { key: "a-preparer", label: "À préparer" };
 }
 
+function prioriteOf(v) {
+  const actifs = state.vehicles.filter(x => !x.passeDREAL).sort((a, b) => {
+    const da = a.dateDREAL || "9999-12-31", db = b.dateDREAL || "9999-12-31";
+    if (da !== db) return da < db ? -1 : 1;
+    return (a.createdAt || 0) - (b.createdAt || 0);
+  });
+  const idx = actifs.findIndex(x => x.id === v.id);
+  if (idx === -1) return null;
+  return Math.min(idx + 1, 5);
+}
+
+function defautsOf(v) {
+  return itemsForUsage(v.usage).filter(i => v.checklist[i.id] && v.checklist[i.id].conformite === "non-conforme");
+}
+
 function sortVehicles(list) {
   return [...list].sort((a, b) => {
     if (a.passeDREAL !== b.passeDREAL) return a.passeDREAL ? 1 : -1;
-    if (a.priorite !== b.priorite) return a.priorite - b.priorite;
+    const la = a.lastActivity || a.createdAt || 0, lb = b.lastActivity || b.createdAt || 0;
+    if (la !== lb) return lb - la;
+    const pa = prioriteOf(a), pb = prioriteOf(b);
+    if (pa !== pb) return (pa == null ? 99 : pa) - (pb == null ? 99 : pb);
     const da = a.dateDREAL || "9999-12-31", db = b.dateDREAL || "9999-12-31";
     if (da !== db) return da < db ? -1 : 1;
     return (a.createdAt || 0) - (b.createdAt || 0);
@@ -394,7 +423,8 @@ function todayStr() { const n = new Date(); return n.getFullYear() + "-" + Strin
 
 /* ---------- Routing ---------- */
 const app = document.getElementById("app");
-window.addEventListener("hashchange", render);
+window.addEventListener("hashchange", () => { render(); window.scrollTo(0, 0); });
+function renderKeepScroll() { const y = window.scrollY; render(); window.scrollTo(0, y); }
 
 function render() {
   const hash = location.hash || "#/";
@@ -409,7 +439,6 @@ function render() {
   } else {
     renderListe();
   }
-  window.scrollTo(0, 0);
 }
 
 /* ---------- Vue liste ---------- */
@@ -426,26 +455,26 @@ function renderListe() {
   const actifs = state.vehicles.filter(v => !v.passeDREAL).length;
 
   let rows = list.map(v => {
-    const p = progressOf(v), s = statutOf(v);
-    return `<tr class="${s.key === "passe" ? "passe" : ""}">
-      <td><span class="badge prio-${v.priorite}">P${v.priorite}</span></td>
-      <td><strong>${esc(v.modele)}</strong><br><span style="color:var(--text-soft);font-size:12.5px">VIN ${esc(v.vin)} · OR ${esc(v.numOR)}</span></td>
+    const p = progressOf(v), s = statutOf(v), pr = prioriteOf(v), def = defautsOf(v);
+    return `<tr class="${s.key === "passe" ? "passe" : ""} ${def.length ? "alarme" : ""}">
+      <td>${pr ? `<span class="badge prio-${pr}">P${pr}</span>` : "—"}</td>
+      <td><strong>${esc(v.modele)}</strong><br><span style="color:var(--text-soft);font-size:12.5px">Châssis ${esc(v.vin)} · OR ${esc(v.numOR)}</span></td>
       <td><span class="badge usage-${v.usage}">${USAGE_LABELS[v.usage]}</span></td>
       <td>${fmtDate(v.dateDREAL)}</td>
       <td><div class="progress"><div class="bar"><div class="${p.pct === 100 ? "full" : ""}" style="width:${p.pct}%"></div></div><span class="txt">${p.done}/${p.total}</span></div></td>
-      <td><span class="badge statut-${s.key}">${s.label}</span></td>
+      <td><span class="badge statut-${s.key}">${s.label}</span>${def.length ? ` <span class="badge defauts">⚠ ${def.length} défaut${def.length > 1 ? "s" : ""}</span>` : ""}</td>
       <td><a class="btn small secondary" href="#/vehicule/${v.id}">Fiche DREAL</a></td>
     </tr>`;
   }).join("");
 
   app.innerHTML = `
     <h1 class="page-title">Véhicules modifiés</h1>
-    <p class="page-sub">${actifs} véhicule(s) en préparation · ${state.vehicles.length - actifs} passé(s) DREAL</p>
+    <p class="page-sub">${actifs} véhicule(s) en préparation · ${state.vehicles.length - actifs} passé(s) DREAL · le véhicule dont la fiche vient d'être cochée remonte automatiquement en haut</p>
     <div class="btn-row">
       <button class="btn" onclick="openModal()">+ Ajouter un véhicule</button>
     </div>
     <div class="filters">
-      <input type="search" placeholder="Rechercher (modèle, VIN, OR…)" value="${esc(filtreTexte)}" oninput="filtreTexte=this.value;renderListe()">
+      <input type="search" placeholder="Rechercher (modèle, châssis, OR…)" value="${esc(filtreTexte)}" oninput="filtreTexte=this.value;renderListe()">
       <select onchange="filtreStatut=this.value;renderListe()">
         <option value="tous" ${filtreStatut==="tous"?"selected":""}>Tous les statuts</option>
         <option value="a-preparer" ${filtreStatut==="a-preparer"?"selected":""}>À préparer</option>
@@ -486,11 +515,11 @@ function renderPlanning() {
       <h2><span>${title}</span><span class="count">${count} véhicule(s)</span></h2>
       <div class="body">
         ${vehs.map(v => {
-          const p = progressOf(v);
+          const p = progressOf(v), pr = prioriteOf(v), def = defautsOf(v);
           return `<a class="plan-veh" href="#/vehicule/${v.id}">
-            <span class="badge prio-${v.priorite}">P${v.priorite}</span>
-            <span><span class="v-model">${esc(v.modele)}</span><br><span class="v-sub">VIN ${esc(v.vin)} · ${USAGE_LABELS[v.usage]} · avancement ${p.done}/${p.total}</span></span>
-            <span class="right"><span class="badge statut-${statutOf(v).key}">${statutOf(v).label}</span></span>
+            <span class="badge prio-${pr}">P${pr}</span>
+            <span><span class="v-model">${esc(v.modele)}</span><br><span class="v-sub">Châssis ${esc(v.vin)} · ${USAGE_LABELS[v.usage]} · avancement ${p.done}/${p.total}</span></span>
+            <span class="right"><span class="badge statut-${statutOf(v).key}">${statutOf(v).label}</span>${def.length ? `<span class="badge defauts">⚠ ${def.length} défaut${def.length > 1 ? "s" : ""}</span>` : ""}</span>
           </a>`;
         }).join("")}
       </div>
@@ -517,16 +546,24 @@ function renderFiche(id) {
     if (!groups.includes(i.group)) groups.push(i.group);
   });
 
+  const def = defautsOf(v);
+  const defCard = def.length ? `<div class="card defects-card">
+      <h3>⚠ ${def.length} défaut${def.length > 1 ? "s" : ""} à résoudre avant le passage DREAL</h3>
+      <ul>${def.map(i => `<li>${esc(i.label)}${v.checklist[i.id].note ? `<div class="dnote">Note : ${esc(v.checklist[i.id].note)}</div>` : ""}</li>`).join("")}</ul>
+    </div>` : "";
+
   const groupHtml = groups.map(g => {
     const rows = items.filter(i => i.group === g).map(i => {
-      const c = v.checklist[i.id] || { controle: false, conformite: null };
-      return `<div class="check-item ${c.controle ? "done" : ""}">
+      const c = v.checklist[i.id] || { controle: false, conformite: null, note: "" };
+      const isNC = c.conformite === "non-conforme";
+      return `<div class="check-item ${c.controle ? "done" : ""} ${isNC ? "nc" : ""}">
         <input type="checkbox" ${c.controle ? "checked" : ""} onchange="toggleControle('${v.id}','${i.id}',this.checked)">
         <span class="label">${esc(i.label)}</span>
         <span class="conf-toggle">
           <button class="conforme ${c.conformite === "conforme" ? "active" : ""}" onclick="setConformite('${v.id}','${i.id}','conforme')">Conforme</button>
           <button class="nonconforme ${c.conformite === "non-conforme" ? "active" : ""}" onclick="setConformite('${v.id}','${i.id}','non-conforme')">Non conforme</button>
         </span>
+        ${isNC ? `<span class="defect-note"><input type="text" placeholder="Défaut observé à résoudre…" value="${esc(c.note || "")}" onchange="setNote('${v.id}','${i.id}',this.value)"></span>` : ""}
       </div>`;
     }).join("");
     return `<div class="card check-group"><h3>${esc(g)}</h3>${rows}</div>`;
@@ -537,10 +574,9 @@ function renderFiche(id) {
     <div class="fiche-head">
       <div>
         <h1>${esc(v.modele)}</h1>
-        <div class="meta">VIN ${esc(v.vin)} · N° OR ${esc(v.numOR)} · Usage : <span class="badge usage-${v.usage}">${USAGE_LABELS[v.usage]}</span> · <span class="badge prio-${v.priorite}">${PRIO_LABELS[v.priorite]}</span></div>
+        <div class="meta">Châssis ${esc(v.vin)} · N° OR ${esc(v.numOR)} · Usage : <span class="badge usage-${v.usage}">${USAGE_LABELS[v.usage]}</span> · <span class="badge prio-${prioriteOf(v)}">${PRIO_LABELS[prioriteOf(v)]}</span></div>
       </div>
       <div class="btn-row" style="margin:0">
-        <button class="btn secondary small" onclick="openModal('${v.id}')">Modifier</button>
         ${v.passeDREAL
           ? `<button class="btn secondary small" onclick="togglePasse('${v.id}')">Réouvrir</button>`
           : `<button class="btn small" onclick="togglePasse('${v.id}')">Marquer passé DREAL</button>`}
@@ -552,12 +588,13 @@ function renderFiche(id) {
       <div class="field"><label>Date de passage DREAL prévue</label><div class="val">${fmtDate(v.dateDREAL)}</div></div>
       <div class="field"><label>Nombre de fauteuils roulants</label><div class="val">${v.nbFauteuils || "—"}</div></div>
       <div class="field"><label>Statut</label><div class="val"><span class="badge statut-${s.key}">${s.label}</span></div></div>
-      <div class="field"><label>Priorité</label><div class="val">${PRIO_LABELS[v.priorite]}</div></div>
+      <div class="field"><label>Priorité (auto)</label><div class="val">${PRIO_LABELS[prioriteOf(v)]}</div></div>
     </div>
     <div class="card progress-hero">
       <span class="txt">Contrôle : ${p.done} / ${p.total} (${p.pct} %)</span>
       <div class="bar"><div class="${p.pct === 100 ? "full" : ""}" style="width:${p.pct}%"></div></div>
     </div>
+    ${defCard}
     <h1 class="page-title" style="font-size:18px;margin-bottom:12px">Fiche de contrôle réglementaire (DREAL)</h1>
     <p class="page-sub">Le mécanicien coche chaque composant une fois installé et contrôlé, puis indique conforme / non conforme. Les points affichés dépendent de l'usage du véhicule.</p>
     ${groupHtml}
@@ -577,17 +614,24 @@ function renderFiche(id) {
 /* ---------- Actions checklist ---------- */
 function toggleControle(vid, itemId, val) {
   const v = getVehicle(vid); if (!v) return;
-  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null };
+  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null, note: "" };
   v.checklist[itemId].controle = val;
-  if (!val) v.checklist[itemId].conformite = null;
-  save(); render();
+  if (!val) { v.checklist[itemId].conformite = null; v.checklist[itemId].note = ""; }
+  v.lastActivity = Date.now();
+  save(); renderKeepScroll();
 }
 function setConformite(vid, itemId, val) {
   const v = getVehicle(vid); if (!v) return;
-  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null };
+  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null, note: "" };
   v.checklist[itemId].conformite = (v.checklist[itemId].conformite === val) ? null : val;
-  if (v.checklist[itemId].conformite) v.checklist[itemId].controle = true;
-  save(); render();
+  if (v.checklist[itemId].conformite) { v.checklist[itemId].controle = true; v.lastActivity = Date.now(); }
+  save(); renderKeepScroll();
+}
+function setNote(vid, itemId, val) {
+  const v = getVehicle(vid); if (!v) return;
+  v.checklist[itemId] = v.checklist[itemId] || { controle: false, conformite: null, note: "" };
+  v.checklist[itemId].note = val;
+  save();
 }
 function setMeta(vid, key, val) {
   const v = getVehicle(vid); if (!v) return;
@@ -615,28 +659,22 @@ function openModal(id) {
     <div class="modal">
       <h2>${v ? "Modifier le véhicule" : "Ajouter un véhicule"}</h2>
       <div class="form-grid">
-        <div class="form-row"><label>Modèle *</label><input id="f-modele" value="${esc(v ? v.modele : "")}" placeholder="Ex : Renault Master L3H2"></div>
+        <div class="form-row"><label>Modèle</label><input id="f-modele" value="${esc(v ? v.modele : "")}" placeholder="Ex : Renault Master L3H2"></div>
         <div class="form-row"><label>N° OR</label><input id="f-numOR" value="${esc(v ? v.numOR : "")}" placeholder="Ex : OR-2026-014"></div>
       </div>
-      <div class="form-row"><label>VIN *</label><input id="f-vin" value="${esc(v ? v.vin : "")}" placeholder="Numéro d'identification (17 caractères)"></div>
+      <div class="form-row"><label>N° de châssis (5 chiffres)</label><input id="f-vin" value="${esc(v ? v.vin : "")}" placeholder="Ex : 12345" inputmode="numeric" maxlength="5"></div>
       <div class="form-grid">
         <div class="form-row"><label>Usage</label>
           <select id="f-usage">
-            <option value="public" ${v && v.usage === "public" ? "selected" : ""}>Public</option>
+            <option value="public" ${v && v.usage === "public" ? "selected" : (!v ? "selected" : "")}>Public</option>
             <option value="non-public" ${v && v.usage === "non-public" ? "selected" : ""}>Non public</option>
             <option value="prive" ${v && v.usage === "prive" ? "selected" : ""}>Privé</option>
           </select>
         </div>
-        <div class="form-row"><label>Priorité DREAL</label>
-          <select id="f-prio">
-            ${[1,2,3,4,5].map(n => `<option value="${n}" ${v && v.priorite === n ? "selected" : (!v && n === 3 ? "selected" : "")}>${PRIO_LABELS[n]}</option>`).join("")}
-          </select>
-        </div>
-      </div>
-      <div class="form-grid">
         <div class="form-row"><label>Date de passage DREAL prévue</label><input type="date" id="f-date" value="${esc(v ? v.dateDREAL : "")}"></div>
-        <div class="form-row"><label>Nombre de fauteuils roulants</label><input type="number" min="0" max="9" id="f-nbfr" value="${esc(v && v.nbFauteuils != null ? v.nbFauteuils : "")}"></div>
       </div>
+      <p style="font-size:12.5px;color:var(--text-soft)">Aucun champ n'est obligatoire. La priorité DREAL (P1–P5) est calculée automatiquement : le véhicule dont la date DREAL est la plus proche passe en premier.</p>
+      <div class="form-row"><label>Nombre de fauteuils roulants</label><input type="number" min="0" max="9" id="f-nbfr" value="${esc(v && v.nbFauteuils != null ? v.nbFauteuils : "")}" placeholder="Ex : 2"></div>
       <div class="actions">
         <button class="btn secondary" onclick="closeModal()">Annuler</button>
         <button class="btn" onclick="saveVehicule('${v ? v.id : ""}')">${v ? "Enregistrer" : "Ajouter"}</button>
@@ -649,13 +687,12 @@ function closeModal() { document.getElementById("modalRoot").innerHTML = ""; }
 function saveVehicule(id) {
   const modele = document.getElementById("f-modele").value.trim();
   const vin = document.getElementById("f-vin").value.trim();
-  if (!modele || !vin) { alert("Le modèle et le VIN sont obligatoires."); return; }
+  if (!modele && !vin) { alert("Renseigne au moins le modèle ou le n° de châssis."); return; }
   const data = {
     modele,
     vin,
     numOR: document.getElementById("f-numOR").value.trim(),
     usage: document.getElementById("f-usage").value,
-    priorite: parseInt(document.getElementById("f-prio").value, 10),
     dateDREAL: document.getElementById("f-date").value,
     nbFauteuils: document.getElementById("f-nbfr").value === "" ? null : parseInt(document.getElementById("f-nbfr").value, 10)
   };
@@ -670,7 +707,7 @@ function saveVehicule(id) {
       passeDREAL: false,
       datePassage: null,
       operateur: "", dateControle: todayStr(), signature: "", notes: "",
-      createdAt: Date.now()
+      createdAt: Date.now(), lastActivity: Date.now()
     });
   }
   save(); closeModal(); render();
