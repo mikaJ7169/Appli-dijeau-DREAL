@@ -132,7 +132,7 @@
   .badge.usage-non-public { background: #eef0f3; color: var(--text-soft); }
   .badge.usage-prive { background: #f3e9f7; color: #6a3d9a; }
   .badge.statut-a-preparer { background: #eceff3; color: var(--text-soft); }
-  .badge.statut-a-modifier { background: var(--orange-bg); color: var(--orange); }
+  .badge.statut-a-corriger { background: var(--orange-bg); color: var(--orange); }
   .install-grid { display: grid; grid-template-columns: 360px 1fr; gap: 18px; align-items: start; }
   .part-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--blue-light); color: var(--blue-dark); border: 1px solid #c5d9ee; padding: 6px 10px; border-radius: 16px; font-size: 13px; font-weight: 600; cursor: grab; margin: 3px; }
   .part-chip.selected { outline: 3px solid var(--orange); }
@@ -406,7 +406,7 @@ function progressOf(v) {
 
 function statutOf(v) {
   if (v.passeDREAL) return { key: "passe", label: "Passé DREAL" };
-  if (defautsOf(v).length > 0) return { key: "a-modifier", label: "À modifier" };
+  if (defautsOf(v).length > 0) return { key: "a-corriger", label: "À corriger" };
   const p = progressOf(v);
   if (p.total > 0 && p.done === p.total) return { key: "pret", label: "Prêt DREAL" };
   if (p.done > 0) return { key: "en-cours", label: "En cours" };
@@ -511,7 +511,7 @@ function renderListe() {
       <select onchange="filtreStatut=this.value;renderListe()">
         <option value="tous" ${filtreStatut==="tous"?"selected":""}>Tous les statuts</option>
         <option value="a-preparer" ${filtreStatut==="a-preparer"?"selected":""}>À préparer</option>
-        <option value="a-modifier" ${filtreStatut==="a-modifier"?"selected":""}>À modifier</option>
+        <option value="a-corriger" ${filtreStatut==="a-corriger"?"selected":""}>À corriger</option>
         <option value="en-cours" ${filtreStatut==="en-cours"?"selected":""}>En cours</option>
         <option value="pret" ${filtreStatut==="pret"?"selected":""}>Prêt DREAL</option>
         <option value="passe" ${filtreStatut==="passe"?"selected":""}>Passé DREAL</option>
@@ -611,6 +611,7 @@ function renderFiche(id) {
         <div class="meta">Châssis ${esc(v.vin)} · N° OR ${esc(v.numOR)} · Usage : <span class="badge usage-${v.usage}">${USAGE_LABELS[v.usage]}</span> · <span class="badge prio-${prioriteOf(v)}">${PRIO_LABELS[prioriteOf(v)]}</span></div>
       </div>
       <div class="btn-row" style="margin:0">
+        <button class="btn secondary small" onclick="openModal('${v.id}')">Modifier</button>
         ${v.passeDREAL
           ? `<button class="btn secondary small" onclick="togglePasse('${v.id}')">Réouvrir</button>`
           : `<button class="btn small" onclick="togglePasse('${v.id}')">Marquer passé DREAL</button>`}
@@ -804,7 +805,7 @@ function renderInstallations() {
         <div class="card addpart-form">
           <input id="np-nom" placeholder="Nom de la pièce (ex : Rampe alu)" style="flex:2;min-width:150px">
           <select id="np-cat">
-            ${state.categories.filter(c => c !== ALL_CAT).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+            ${state.categories.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
             <option value="__new__">+ Nouvelle catégorie…</option>
           </select>
           <input id="np-newcat" placeholder="Nom de la nouvelle catégorie (prioritaire si rempli)" style="flex:1.6;min-width:150px">

@@ -2,11 +2,11 @@
 
 Application interne pour organiser les passages à la DREAL des véhicules modifiés :
 
-- **Véhicules** : liste des véhicules avec modèle, **n° de châssis (5 chiffres)**, N° OR, usage (Public / Non public / Privé). Aucun champ n'est obligatoire à la création (modèle ou châssis suffit), et **les infos d'un véhicule ne sont plus modifiables une fois créées**
+- **Véhicules** : liste des véhicules avec modèle, **n° de châssis (5 chiffres)**, N° OR, usage (Public / Non public / Privé). Aucun champ n'est obligatoire à la création (modèle ou châssis suffit) ; les infos restent **modifiables** ensuite via le bouton « Modifier » de la fiche
 - **Priorités** : calculées automatiquement par le logiciel — P1 = date DREAL la plus proche, jusqu'à P5
 - **Dates** : une date de passage DREAL prévue est assignée à chaque véhicule, avec une vue **Planning DREAL** par date
 - **Fiche de contrôle DREAL** : les mécaniciens cochent chaque composant installé/contrôlé (fiche réglementaire Dijeau) et indiquent **Conforme / Non conforme**. Les points affichés s'adaptent à l'usage du véhicule. Cocher une case fait remonter le véhicule en haut de la liste (sans faire défiler la page)
-- **Défauts** : les points **non conformes** font passer le véhicule au statut **« À modifier »** ; ils apparaissent en rouge, avec un récapitulatif « défauts à résoudre » en haut de la fiche et un **champ de note pour chaque défaut observé** ; les véhicules concernés sont surlignés en rouge dans la liste et le planning
+- **Défauts** : les points **non conformes** font passer le véhicule au statut **« À corriger »** ; ils apparaissent en rouge, avec un récapitulatif « défauts à résoudre » en haut de la fiche et un **champ de note pour chaque défaut observé** ; les véhicules concernés sont surlignés en rouge dans la liste et le planning
 - **Onglet « Installations » (hors DREAL)** : checklist des installations à faire dans chaque véhicule :
   1. **Créer une pièce** (nom + catégorie) et l'**assigner à un véhicule**
   2. **Catégories définies par l'utilisateur** (champ « nouvelle catégorie » toujours disponible lors de l'ajout d'une pièce) ; la catégorie **« Toutes les installations »** existe de base et regroupe automatiquement toutes les pièces enregistrées
