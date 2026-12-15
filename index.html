@@ -347,6 +347,7 @@
 "use strict";
 
 const LS_KEY = "dijeau_dreal_v1";
+const ALL_CAT = "Toutes les installations";
 
 const CHECKLIST = [
   { id: "place_pmr",        group: "Place PMR",            usage: "public",            label: "Marchepied + barre / poignée + siège valide" },
@@ -382,10 +383,11 @@ function loadState() {
     if (s && Array.isArray(s.vehicles)) {
       if (!Array.isArray(s.parts)) s.parts = [];
       if (!Array.isArray(s.categories)) s.categories = [];
+      if (!s.categories.includes(ALL_CAT)) s.categories.unshift(ALL_CAT);
       return s;
     }
   } catch (e) {}
-  return { vehicles: [], parts: [], categories: [] };
+  return { vehicles: [], parts: [], categories: [ALL_CAT] };
 }
 let state = loadState();
 function save() { localStorage.setItem(LS_KEY, JSON.stringify(state)); }
@@ -754,13 +756,15 @@ function partChip(p) {
 }
 
 function renderInstallations() {
-  const cats = state.categories, parts = state.parts;
+  const parts = state.parts;
+  const cats = [ALL_CAT, ...state.categories.filter(c => c !== ALL_CAT)];
   const byCat = {};
   parts.forEach(p => { (byCat[p.categorie] = byCat[p.categorie] || []).push(p); });
 
-  const library = cats.length
-    ? cats.map(c => `<div class="cat-group"><h4>${esc(c)}</h4>${(byCat[c] || []).map(partChip).join("") || '<span style="color:var(--text-soft);font-size:13px">Aucune pièce dans cette catégorie</span>'}</div>`).join("")
-    : `<p style="padding:0 16px 14px;color:var(--text-soft);font-size:13.5px">Aucune catégorie définie. Créez-en une avec le formulaire ci-dessus.</p>`;
+  const library = cats.map(c => {
+    const list = c === ALL_CAT ? parts : (byCat[c] || []);
+    return `<div class="cat-group"><h4>${esc(c)}</h4>${list.map(partChip).join("") || '<span style="color:var(--text-soft);font-size:13px">Aucune pièce dans cette catégorie</span>'}</div>`;
+  }).join("");
 
   const vehs = sortVehicles(state.vehicles.filter(v => !v.passeDREAL));
   const vehCards = vehs.length ? vehs.map(v => {
@@ -796,11 +800,11 @@ function renderInstallations() {
       <div>
         <div class="card addpart-form">
           <input id="np-nom" placeholder="Nom de la pièce (ex : Rampe alu)" style="flex:2;min-width:150px">
-          <select id="np-cat" onchange="document.getElementById('np-newcat').style.display=this.value==='__new__'?'inline-block':'none'">
-            ${cats.map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
+          <select id="np-cat">
+            ${state.categories.filter(c => c !== ALL_CAT).map(c => `<option value="${esc(c)}">${esc(c)}</option>`).join("")}
             <option value="__new__">+ Nouvelle catégorie…</option>
           </select>
-          <input id="np-newcat" placeholder="Nom de la catégorie" style="display:none;flex:1.4;min-width:130px">
+          <input id="np-newcat" placeholder="Nom de la nouvelle catégorie (prioritaire si rempli)" style="flex:1.6;min-width:150px">
           <button class="btn small" onclick="addPart()">Ajouter la pièce</button>
         </div>
         <div class="card" style="padding:6px 0 4px">
@@ -819,11 +823,14 @@ function renderInstallations() {
 function addPart() {
   const nom = document.getElementById("np-nom").value.trim();
   if (!nom) { alert("Indiquez le nom de la pièce."); return; }
-  let cat = document.getElementById("np-cat").value;
-  if (cat === "__new__") {
-    cat = document.getElementById("np-newcat").value.trim();
-    if (!cat) { alert("Indiquez le nom de la nouvelle catégorie."); return; }
+  const newCat = document.getElementById("np-newcat").value.trim();
+  let cat;
+  if (newCat) {
+    cat = newCat;
     if (!state.categories.includes(cat)) state.categories.push(cat);
+  } else {
+    cat = document.getElementById("np-cat").value;
+    if (!cat || cat === "__new__") { alert("Choisissez une catégorie ou indiquez le nom d'une nouvelle catégorie."); return; }
   }
   state.parts.push({ id: uid(), nom, categorie: cat });
   save(); renderInstallations();

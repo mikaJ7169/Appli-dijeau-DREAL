@@ -9,7 +9,7 @@ Application interne pour organiser les passages à la DREAL des véhicules modif
 - **Défauts** : les points **non conformes** font passer le véhicule au statut **« À modifier »** ; ils apparaissent en rouge, avec un récapitulatif « défauts à résoudre » en haut de la fiche et un **champ de note pour chaque défaut observé** ; les véhicules concernés sont surlignés en rouge dans la liste et le planning
 - **Onglet « Installations » (hors DREAL)** : checklist des installations à faire dans chaque véhicule :
   1. **Créer une pièce** (nom + catégorie) et l'**assigner à un véhicule**
-  2. **Catégories définies par l'utilisateur** (création à la volée lors de l'ajout d'une pièce)
+  2. **Catégories définies par l'utilisateur** (champ « nouvelle catégorie » toujours disponible lors de l'ajout d'une pièce) ; la catégorie **« Toutes les installations »** existe de base et regroupe automatiquement toutes les pièces enregistrées
   3. **Glisser-déposer** une pièce sur un véhicule, ou sélectionner la pièce puis « Assigner » ; cocher la pièce une fois installée
 - **Avancement** : barre de progression par véhicule ; le statut (À préparer / En cours / Prêt DREAL / Passé DREAL) est calculé automatiquement
 - **Sauvegarde** : automatique et locale (dans le navigateur), avec **Export / Import JSON** pour sauvegarder ou transférer les données
